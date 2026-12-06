@@ -13,6 +13,10 @@
 <title>观星图</title>
 <meta charset="utf-8">
 
+<!--<link href="static/vendor/roboto.css" rel="stylesheet">-->
+<!--<link href="static/vendor/mdi/css/materialdesignicons.min.css" rel="stylesheet">-->
+<!--<link href="static/vendor/vuetify.min.css" rel="stylesheet">-->
+
 <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@mdi/font@3.x/css/materialdesignicons.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/vuetify@2.x/dist/vuetify.min.css" rel="stylesheet">
@@ -23,6 +27,29 @@
   .semi-transparent {opacity: 0.5;}
   .w-100 {width: 100%;}
   .h-100 {height: 100%;}
+
+  /* iOS Safari resolves 100vh (used by Vuetify's .v-application--wrap
+     min-height) to the toolbar-collapsed viewport, so the document ends up
+     one toolbar row taller than the visible area: the whole page — including
+     the in-flow app bar — becomes scrollable, and the engine's touch mapping
+     (pageX minus the canvas rect) goes off by that scroll offset. Lock the
+     document to the real viewport so nothing can scroll. */
+  html, body {
+    height: 100%;
+    /* iOS resolves the percentage against the toolbar-collapsed viewport;
+       dvh is the currently visible one. */
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .v-application,
+  .v-application--wrap {
+    height: 100%;
+    min-height: 0;
+  }
+  /* #app stays in the DOM as the mount container, so it must carry the
+     definite height down to .v-application as well. */
+  #app { height: 100%; }
 
   .radecVal {
     display: inline-block;
@@ -37,6 +64,37 @@
     font-weight: normal
   }
 
+  .app-promo {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+  }
+  .app-promo-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    margin-right: 12px;
+    flex: none;
+  }
+  .app-promo-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #eeeeee;
+  }
+  .app-promo-sub {
+    font-size: 12px;
+    color: #9e9e9e;
+    margin-top: 2px;
+  }
+  .app-promo-links {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .app-promo-links a {
+    color: #62d1df;
+    text-decoration: none;
+    margin-right: 12px;
+  }
   .license {
     padding: 16px;
     font-size: 12px;
@@ -123,10 +181,83 @@
     margin-top: 2px;
   }
 
+  .footer-stack {
+    flex-direction: column;
+    align-items: stretch;
+    padding-left: 8px;
+    padding-right: 8px;
+    /* The footer is fixed; pin both edges so the icon row always gets the
+       real viewport width and can shrink its nine buttons into one line. */
+    left: 0 !important;
+    right: 0 !important;
+  }
+  .footer-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .footer-info > * { min-width: 0; }
+  .footer-info .v-btn { min-width: 0; }
+  .footer-info .v-btn__content { min-width: 0; }
+  .footer-info .v-btn__content > span {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .footer-info .text-subtitle-2,
+  .footer-info .text-caption {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .footer-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
   .time-control {
     display: flex;
     align-items: center;
-    margin-left: auto;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  @media (max-width: 600px) {
+    .footer-info .time-btn { padding: 0 6px; }
+    .footer-info .time-btn .v-icon { margin-right: 4px; }
+  }
+  .sel-card {
+    position: absolute;
+    top: 64px;
+    width: 430px;
+    max-height: calc(100vh - 160px);
+    max-height: calc(100dvh - 160px);
+    overflow-y: auto;
+  }
+  /* Dark but see-through so the sky behind the card shows; the blur keeps
+     light text readable over bright star fields. The extra class specificity
+     is needed to beat Vuetify's opaque .theme--dark.v-sheet background. */
+  .v-card.sel-card.theme--dark {
+    background: rgba(15, 20, 26, 0.7);
+
+  }
+  /* On phones keep blank sky around the card so a tap outside closes it.
+     The max-height is the sky area (#stel) minus a 12px gap top and bottom,
+     so long articles scroll inside the card instead of running under the
+     fixed footer (icon row + location/time buttons). */
+  @media (max-width: 600px) {
+    .sel-card {
+      top: 12px;
+      left: 10%;
+      width: 80%;
+      max-height: calc(100vh - var(--chrome-top, 56px)
+                             - var(--chrome-bottom, 92px) - 30px);
+      max-height: calc(100dvh - var(--chrome-top, 56px)
+                              - var(--chrome-bottom, 92px) - 30px);
+    }
   }
   .fov-readout {
     display: none;
@@ -166,10 +297,12 @@
 
   .stel-button {
     position: relative;
-    flex: 0 0 auto;
-    width: 2.75rem;
-    height: 2.75rem;
-    margin: 0 4px;
+    /* Shrinkable so the nine icons still fit one row on a narrow phone. */
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 2.75rem;
+    height: auto;
+    margin: 0 2px;
     cursor: pointer;
   }
   .stel-button a {
@@ -186,7 +319,7 @@
   .stel-button img {
     display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
   }
   .stel-button-label {
     position: absolute;
@@ -231,9 +364,13 @@
   #nightmode {
     background: #ff2200;
     pointer-events: none;
-    height: 100vh;
-    width: 100vw;
-    position: absolute;
+    /* fixed inset instead of 100vh/100vw: iOS vh includes the area behind the
+       browser toolbar. */
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 1000;
     mix-blend-mode: multiply;
     visibility: hidden;
@@ -294,6 +431,21 @@
                  :label="l.name" dense class="lang-item"></v-radio>
       </v-radio-group>
       <v-divider></v-divider>
+      <div class="app-promo">
+        <img class="app-promo-icon" src="astroguide-icon.png"
+             alt="天文观星指南">
+        <div>
+          <div class="app-promo-name">天文观星指南</div>
+          <div class="app-promo-sub">{{ t('Stargazing guide app') }}</div>
+          <div class="app-promo-links">
+            <a href="https://itunes.apple.com/cn/app/id1508968890?mt=8"
+               target="_blank" rel="noopener">iOS</a>
+            <a href="https://sj.qq.com/appdetail/com.xueping.astroguide"
+               target="_blank" rel="noopener">Android</a>
+          </div>
+        </div>
+      </div>
+      <v-divider></v-divider>
       <div class="license">
         <div class="license-title">{{ t('License') }}</div>
         <p>
@@ -317,7 +469,7 @@
 
     <v-app-bar class="xsemi-transparent">
       <v-app-bar-nav-icon @click.stop="drawer = !drawer"></v-app-bar-nav-icon>
-      <v-toolbar-title class="hidden-sm-and-down">观星图<sup>Web</sup></v-toolbar-title>
+<!--      <v-toolbar-title class="hidden-sm-and-down">观星图<sup>Web</sup></v-toolbar-title>-->
       <v-menu v-model="searchMenu" :close-on-content-click="false"
               offset-y bottom left max-height="320">
         <template v-slot:activator="{ on }">
@@ -359,165 +511,168 @@
       <v-icon>mdi-fullscreen-exit</v-icon>
     </v-btn>
 
-    <v-footer app fixed class="transparent" style="height:auto;">
-      <v-menu v-model="locMenu" :close-on-content-click="false" offset-y top>
-        <template v-slot:activator="{ on }">
-          <v-btn class="time-btn" color="secondary" v-on="on"
-                 @click="prefillManual">
-            <v-icon left>mdi-map-marker</v-icon>
-            <span>
-              <div class="text-subtitle-2">{{ locLabel }}</div>
-              <div class="text-caption">{{ locCoordStr }}</div>
-            </span>
-          </v-btn>
-        </template>
-        <v-card width="320">
-          <v-list dense>
-            <v-list-item @click="useDeviceLocation">
-              <v-list-item-icon><v-icon>mdi-crosshairs-gps</v-icon></v-list-item-icon>
-              <v-list-item-content>
-                <v-list-item-title>{{ t('Use device location') }}</v-list-item-title>
-              </v-list-item-content>
-            </v-list-item>
-          </v-list>
-          <v-divider></v-divider>
-          <v-list dense style="max-height:240px; overflow-y:auto;">
-            <v-list-item v-for="c in cities" :key="c.name"
-                         @click="setLocation(c.name, c.lon, c.lat, c.elev)">
-              <v-list-item-content>
-                <v-list-item-title>{{ t(c.name) }}</v-list-item-title>
-                <v-list-item-subtitle>{{ fmtCoord(c.lat, c.lon) }}</v-list-item-subtitle>
-              </v-list-item-content>
-            </v-list-item>
-          </v-list>
-          <v-divider></v-divider>
-          <div style="display:flex; align-items:center; padding:8px;">
-            <v-text-field v-model="manualLon" :label="t('Lon (°)')" dense
-                          hide-details
-                          style="max-width:110px;" class="mr-2"></v-text-field>
-            <v-text-field v-model="manualLat" :label="t('Lat (°)')" dense
-                          hide-details
-                          style="max-width:110px;" class="mr-2"></v-text-field>
-            <v-btn small color="primary" @click="applyManual">
-              {{ t('Apply') }}
-            </v-btn>
-          </div>
-        </v-card>
-      </v-menu>
-      <v-spacer></v-spacer>
-      <stel-button :label="t('Constellations')"
-                   img="static/imgs/symbols/btn-cst-lines.svg"
-                   :obj="stel && stel.core.constellations"
-                   attr="lines_visible" :also="['labels_visible']">
-      </stel-button>
-      <stel-button :label="t('Constellation Art')"
-                   img="static/imgs/symbols/btn-cst-art.svg"
-                   :obj="stel && stel.core.constellations"
-                   attr="images_visible">
-      </stel-button>
-      <stel-button :label="t('Atmosphere')"
-                   img="static/imgs/symbols/btn-atmosphere.svg"
-                   :obj="stel && stel.core.atmosphere"
-                   attr="visible">
-      </stel-button>
-      <stel-button :label="t('Landscape')"
-                   img="static/imgs/symbols/btn-landscape.svg"
-                   :obj="stel && stel.core.landscapes"
-                   attr="visible">
-      </stel-button>
-      <stel-button :label="t('Azimuthal Grid')"
-                   img="static/imgs/symbols/btn-azimuthal-grid.svg"
-                   :obj="stel && stel.core.lines.azimuthal"
-                   attr="visible">
-      </stel-button>
-      <stel-button :label="t('Equatorial Grid')"
-                   img="static/imgs/symbols/btn-equatorial-grid.svg"
-                   :obj="stel && stel.core.lines.equatorial"
-                   attr="visible">
-      </stel-button>
-      <stel-button :label="t('Deep Sky Objects')"
-                   img="static/imgs/symbols/btn-nebulae.svg"
-                   :obj="stel && stel.core.dsos"
-                   attr="visible">
-      </stel-button>
-      <div class="stel-button" :class="{'semi-transparent': !nightmode}">
-        <a role="button" tabindex="0" :aria-label="t('Night Mode')"
-           @click="toggleNightMode"
-           @keydown.enter.prevent="toggleNightMode"
-           @keydown.space.prevent="toggleNightMode">
-          <img src="static/imgs/symbols/btn-night-mode.svg" alt=""/>
-        </a>
-        <span class="stel-button-label" aria-hidden="true">{{ t('Night Mode') }}</span>
-      </div>
-      <div class="stel-button" :class="{'semi-transparent': !fsActive}">
-        <a role="button" tabindex="0"
-           :aria-label="fsActive ? t('Exit Full Screen') : t('Full Screen')"
-           @click="toggleFullscreen"
-           @keydown.enter.prevent="toggleFullscreen"
-           @keydown.space.prevent="toggleFullscreen">
-          <img :src="fsActive ? 'static/imgs/symbols/fullscreen_exit.svg'
-                              : 'static/imgs/symbols/fullscreen.svg'" alt=""/>
-        </a>
-        <span class="stel-button-label" aria-hidden="true">
-          {{ fsActive ? t('Exit Full Screen') : t('Full Screen') }}
-        </span>
-      </div>
-      <v-spacer></v-spacer>
-      <div class="time-control">
-        <v-menu v-model="timeMenu" :close-on-content-click="false"
-                offset-y top left>
+    <v-footer app fixed class="transparent footer-stack"
+              style="height:auto;">
+      <div class="footer-info">
+        <v-menu v-model="locMenu" :close-on-content-click="false" offset-y top>
           <template v-slot:activator="{ on }">
-            <v-btn class="time-btn" color="secondary" v-on="on">
+            <v-btn class="time-btn" color="secondary" v-on="on"
+                   @click="prefillManual">
+              <v-icon left>mdi-map-marker</v-icon>
               <span>
-                <div class="text-subtitle-2">{{ simTimeStr }}</div>
-                <div class="text-caption">{{ simDateStr }}</div>
+                <div class="text-subtitle-2">{{ locLabel }}</div>
+                <div class="text-caption">{{ locCoordStr }}</div>
               </span>
             </v-btn>
           </template>
-          <v-card class="time-panel" width="400">
-            <div class="time-panel-row">
-              <div class="time-field" v-for="f in dateFields" :key="f.unit">
-                <v-btn icon x-small @click="step(f.unit, 1)">
-                  <v-icon>mdi-menu-up</v-icon>
-                </v-btn>
-                <div class="time-field-val">{{ part(f.unit) }}</div>
-                <v-btn icon x-small @click="step(f.unit, -1)">
-                  <v-icon>mdi-menu-down</v-icon>
-                </v-btn>
-              </div>
-              <div class="time-panel-actions">
-                <v-btn icon small @click="resetNow">
-                  <v-icon>mdi-history</v-icon>
-                </v-btn>
-                <v-btn icon small @click="togglePause">
-                  <v-icon>{{ paused ? 'mdi-play' : 'mdi-pause' }}</v-icon>
-                </v-btn>
-              </div>
-              <div class="time-field" v-for="f in timeFields" :key="f.unit">
-                <v-btn icon x-small @click="step(f.unit, 1)">
-                  <v-icon>mdi-menu-up</v-icon>
-                </v-btn>
-                <div class="time-field-val">{{ part(f.unit) }}</div>
-                <v-btn icon x-small @click="step(f.unit, -1)">
-                  <v-icon>mdi-menu-down</v-icon>
-                </v-btn>
-              </div>
-            </div>
-            <div class="speed-row">
-              <v-btn icon small @click="changeSpeed(-1)">
-                <v-icon>mdi-rewind</v-icon>
+          <v-card width="320">
+            <v-list dense>
+              <v-list-item @click="useDeviceLocation">
+                <v-list-item-icon><v-icon>mdi-crosshairs-gps</v-icon></v-list-item-icon>
+                <v-list-item-content>
+                  <v-list-item-title>{{ t('Use device location') }}</v-list-item-title>
+                </v-list-item-content>
+              </v-list-item>
+            </v-list>
+            <v-divider></v-divider>
+            <v-list dense style="max-height:240px; overflow-y:auto;">
+              <v-list-item v-for="c in cities" :key="c.name"
+                           @click="setLocation(c.name, c.lon, c.lat, c.elev)">
+                <v-list-item-content>
+                  <v-list-item-title>{{ t(c.name) }}</v-list-item-title>
+                  <v-list-item-subtitle>{{ fmtCoord(c.lat, c.lon) }}</v-list-item-subtitle>
+                </v-list-item-content>
+              </v-list-item>
+            </v-list>
+            <v-divider></v-divider>
+            <div style="display:flex; align-items:center; padding:8px;">
+              <v-text-field v-model="manualLon" :label="t('Lon (°)')" dense
+                            hide-details
+                            style="max-width:110px;" class="mr-2"></v-text-field>
+              <v-text-field v-model="manualLat" :label="t('Lat (°)')" dense
+                            hide-details
+                            style="max-width:110px;" class="mr-2"></v-text-field>
+              <v-btn small color="primary" @click="applyManual">
+                {{ t('Apply') }}
               </v-btn>
-              <span class="speed-label">{{ speedLabel }}</span>
-              <v-btn icon small @click="changeSpeed(1)">
-                <v-icon>mdi-fast-forward</v-icon>
-              </v-btn>
-            </div>
-            <div class="day-slider" :style="{background: sliderBg}">
-              <v-slider min="0" max="1439" v-model="timeMinute"
-                        :hint="sliderHint" persistent-hint></v-slider>
             </div>
           </v-card>
         </v-menu>
+        <div class="time-control">
+          <v-menu v-model="timeMenu" :close-on-content-click="false"
+                  offset-y top left>
+            <template v-slot:activator="{ on }">
+              <v-btn class="time-btn" color="secondary" v-on="on">
+                <span>
+                  <div class="text-subtitle-2">{{ simTimeStr }}</div>
+                  <div class="text-caption">{{ simDateStr }}</div>
+                </span>
+              </v-btn>
+            </template>
+            <v-card class="time-panel" width="400">
+              <div class="time-panel-row">
+                <div class="time-field" v-for="f in dateFields" :key="f.unit">
+                  <v-btn icon x-small @click="step(f.unit, 1)">
+                    <v-icon>mdi-menu-up</v-icon>
+                  </v-btn>
+                  <div class="time-field-val">{{ part(f.unit) }}</div>
+                  <v-btn icon x-small @click="step(f.unit, -1)">
+                    <v-icon>mdi-menu-down</v-icon>
+                  </v-btn>
+                </div>
+                <div class="time-panel-actions">
+                  <v-btn icon small @click="resetNow">
+                    <v-icon>mdi-history</v-icon>
+                  </v-btn>
+                  <v-btn icon small @click="togglePause">
+                    <v-icon>{{ paused ? 'mdi-play' : 'mdi-pause' }}</v-icon>
+                  </v-btn>
+                </div>
+                <div class="time-field" v-for="f in timeFields" :key="f.unit">
+                  <v-btn icon x-small @click="step(f.unit, 1)">
+                    <v-icon>mdi-menu-up</v-icon>
+                  </v-btn>
+                  <div class="time-field-val">{{ part(f.unit) }}</div>
+                  <v-btn icon x-small @click="step(f.unit, -1)">
+                    <v-icon>mdi-menu-down</v-icon>
+                  </v-btn>
+                </div>
+              </div>
+              <div class="speed-row">
+                <v-btn icon small @click="changeSpeed(-1)">
+                  <v-icon>mdi-rewind</v-icon>
+                </v-btn>
+                <span class="speed-label">{{ speedLabel }}</span>
+                <v-btn icon small @click="changeSpeed(1)">
+                  <v-icon>mdi-fast-forward</v-icon>
+                </v-btn>
+              </div>
+              <div class="day-slider" :style="{background: sliderBg}">
+                <v-slider min="0" max="1439" v-model="timeMinute"
+                          :hint="sliderHint" persistent-hint></v-slider>
+              </div>
+            </v-card>
+          </v-menu>
+        </div>
+      </div>
+      <div class="footer-icons">
+        <stel-button :label="t('Constellations')"
+                     img="static/imgs/symbols/btn-cst-lines.svg"
+                     :obj="stel && stel.core.constellations"
+                     attr="lines_visible" :also="['labels_visible']">
+        </stel-button>
+        <stel-button :label="t('Constellation Art')"
+                     img="static/imgs/symbols/btn-cst-art.svg"
+                     :obj="stel && stel.core.constellations"
+                     attr="images_visible">
+        </stel-button>
+        <stel-button :label="t('Atmosphere')"
+                     img="static/imgs/symbols/btn-atmosphere.svg"
+                     :obj="stel && stel.core.atmosphere"
+                     attr="visible">
+        </stel-button>
+        <stel-button :label="t('Landscape')"
+                     img="static/imgs/symbols/btn-landscape.svg"
+                     :obj="stel && stel.core.landscapes"
+                     attr="visible">
+        </stel-button>
+        <stel-button :label="t('Azimuthal Grid')"
+                     img="static/imgs/symbols/btn-azimuthal-grid.svg"
+                     :obj="stel && stel.core.lines.azimuthal"
+                     attr="visible">
+        </stel-button>
+        <stel-button :label="t('Equatorial Grid')"
+                     img="static/imgs/symbols/btn-equatorial-grid.svg"
+                     :obj="stel && stel.core.lines.equatorial"
+                     attr="visible">
+        </stel-button>
+        <stel-button :label="t('Deep Sky Objects')"
+                     img="static/imgs/symbols/btn-nebulae.svg"
+                     :obj="stel && stel.core.dsos"
+                     attr="visible">
+        </stel-button>
+        <div class="stel-button" :class="{'semi-transparent': !nightmode}">
+          <a role="button" tabindex="0" :aria-label="t('Night Mode')"
+             @click="toggleNightMode"
+             @keydown.enter.prevent="toggleNightMode"
+             @keydown.space.prevent="toggleNightMode">
+            <img src="static/imgs/symbols/btn-night-mode.svg" alt=""/>
+          </a>
+          <span class="stel-button-label" aria-hidden="true">{{ t('Night Mode') }}</span>
+        </div>
+        <div class="stel-button" :class="{'semi-transparent': !fsActive}">
+          <a role="button" tabindex="0"
+             :aria-label="fsActive ? t('Exit Full Screen') : t('Full Screen')"
+             @click="toggleFullscreen"
+             @keydown.enter.prevent="toggleFullscreen"
+             @keydown.space.prevent="toggleFullscreen">
+            <img :src="fsActive ? 'static/imgs/symbols/fullscreen_exit.svg'
+                                : 'static/imgs/symbols/fullscreen.svg'" alt=""/>
+          </a>
+          <span class="stel-button-label" aria-hidden="true">
+            {{ fsActive ? t('Exit Full Screen') : t('Full Screen') }}
+          </span>
+        </div>
       </div>
     </v-footer>
 
@@ -526,10 +681,7 @@
               class="w-100 h-100">
       </canvas>
       <div class="fov-readout" ref="fovReadout"></div>
-      <v-card v-if="stel && stel.core.selection"
-              style="position:absolute; top: 64px; width:430px;
-                     max-height: calc(100vh - 160px); overflow-y: auto;
-                     background: rgba(33, 33, 33, 0.72);">
+      <v-card v-if="stel && stel.core.selection" class="sel-card">
         <v-card-title primary-title>
           <div style="width: 100%">
             <h3>{{getTitle(stel.core.selection)}}</h3>
@@ -603,6 +755,9 @@
   </v-app>
 
 </div>
+
+<!--<script src="static/vendor/vue.js"></script>-->
+<!--<script src="static/vendor/vuetify.js"></script>-->
 
 <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vuetify@2.x/dist/vuetify.js"></script>
@@ -1206,6 +1361,28 @@
       document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && that.pseudoFs) that.setPseudoFs(false);
       });
+      // The selection card is sized against the sky area, which is the
+      // viewport minus these two bars; percentages cannot express that
+      // because #stel's own height is not definite.
+      var syncChromeVars = function() {
+        var bar = document.querySelector('.v-app-bar');
+        var foot = document.querySelector('.v-footer');
+        var s = document.documentElement.style;
+        if (bar) s.setProperty('--chrome-top', bar.offsetHeight + 'px');
+        if (foot) s.setProperty('--chrome-bottom', foot.offsetHeight + 'px');
+      };
+      syncChromeVars();
+      window.addEventListener('resize', syncChromeVars);
+      window.addEventListener('load', syncChromeVars);
+      // The footer grows again once its icon images decode, so track size
+      // changes instead of measuring once.
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(syncChromeVars);
+        var barEl = document.querySelector('.v-app-bar');
+        var footEl = document.querySelector('.v-footer');
+        if (barEl) ro.observe(barEl);
+        if (footEl) ro.observe(footEl);
+      }
       StelWebEngine({
         wasmFile: '../../build/stellarium-web-engine.wasm',
         canvas: document.getElementById('stel-canvas'),
@@ -1222,6 +1399,9 @@
           STEL = stel;
           that.stelReady = true;
           that.simMjd = stel.core.observer.utc;
+          // The engine boots with time_speed 0; apply the selected preset
+          // (x1 by default) or the clock stays frozen on first load.
+          stel.core.time_speed = that.paused ? 0 : SPEEDS[that.speedIdx].v;
           var urlLoc = urlLocation();
           if (urlLoc) that.setLocation('', urlLoc.lon, urlLoc.lat);
           setInterval(function() {
